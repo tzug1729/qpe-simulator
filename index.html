@@ -1,0 +1,149 @@
+﻿<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QPE Lab · 量子位相推定</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8fafc;color:#223046;font:14px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:744px;margin:auto;padding:26px 16px 60px}
+header,section,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 3px 26px;font-size:18px;letter-spacing:-.6px}
+svg{vertical-align:middle;margin-right:7px}
+h1{font-size:25px;letter-spacing:.025em;margin:0 0 16px}
+h2{font-size:16px;margin:0}
+article{background:white;border:1px solid #dfe6ed;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 1px 3px #00000005}
+button,input,select{font:inherit;color:inherit;background:transparent;border:0;min-width:0}
+button,select,summary{cursor:pointer}
+button,summary,small,label,footer{color:#586b81;font-size:13px}
+button{min-height:42px;padding:4px 9px;border-radius:10px}
+button:hover{background:#eff4f9}
+input,select{display:block;border:1px solid #dce3eb;border-radius:10px;width:100%;height:44px;padding:0 10px;font-size:16px;color:#223046;margin-top:5px}
+:focus-visible{outline:2px solid #668dc2}
+label{flex:1;min-width:0}
+section{align-items:end}
+#run{background:#23344c;color:white;font-weight:600;height:44px;padding:0 24px;font-size:15px}
+details{margin-top:15px}
+summary{padding:5px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.grid input{font-family:monospace}
+#error{color:#a64237}
+nav{margin:14px 0 10px;background:#f2f5f9;border-radius:11px;padding:4px;gap:1px}
+nav button{flex:1;padding:0;font-weight:600}
+[aria-pressed=true]{background:white;color:#315f9b;box-shadow:0 1px 3px #2034501c}
+#note{margin:0;min-height:3.4em}
+#plot{display:block;width:100%;height:202px;margin:15px 0}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+td,th{padding:10px 0;border-top:1px solid #edf0f4}
+th{font-size:12px;color:#627389;font-weight:500}
+td:first-child,th:first-child{text-align:left}
+td:first-child{font-family:monospace}
+#formula{text-align:center;font:21px Georgia,serif;padding:25px 0;color:#365f96;overflow-wrap:anywhere}
+footer{text-align:center}
+[hidden]{display:none}
+@media(max-width:540px){article{padding:16px}main{padding:12px 12px 40px}header{margin-bottom:13px}section{flex-wrap:wrap}#run{width:100%}nav button{font-size:12px}td{font-size:13px}h1{font-size:22px}}
+
+#scene{display:block;width:100%;max-width:460px;margin:auto;color:#354d6a}
+#part{width:auto;max-width:72%;font-size:13px;margin:0}
+#time,#pick{accent-color:#506e96;padding:0;height:32px;margin:0}
+#play{font-weight:600;color:#365f96}
+#note{margin:6px 0 0}
+#tune,#outcome{text-align:center;background:#f5f8fb;padding:8px;border-radius:12px;margin-top:10px}
+#prev,#next{width:46px;background:white;font-size:19px}
+#read{overflow-wrap:anywhere}
+nav button{white-space:nowrap}
+@media(max-width:380px){nav button{font-size:10px}}
+#play{background:#243a55;color:white;width:100%;margin-top:15px;font-size:15px;min-height:46px}
+#steps{margin-top:0;margin-bottom:18px}
+#repeat{accent-color:#506e96;padding:0;height:32px}
+#part{max-width:40%}
+#scene{max-width:390px}
+h1+p{margin:-8px 0 20px;color:#51647a}
+form{margin-top:12px}
+#note{line-height:1.85}
+#decoder{text-align:center}
+#decoder p{margin:8px auto 12px;text-align:left}
+#digits{display:grid;gap:6px;max-width:420px;margin:10px auto}
+#digits button{background:#f4f6f9;border:1px solid transparent;padding:5px 0;min-width:0;font-size:18px}
+#digits button[aria-pressed=true]{background:#eaf2fc;border-color:#8caaca;color:#214e86}
+#digits small{display:block;font-size:11px}
+#restore{color:#315f9b;text-decoration:underline}
+#prediction{display:block;max-width:350px;width:100%;margin:auto}
+#outcome summary{font-weight:600;padding:8px}
+#outcome details{margin:0}
+#reason{margin:12px 0;line-height:1.8}
+#reason strong{color:#355f90}
+#choices{font-size:12px;color:#53677f;text-align:center}
+#choices button{min-width:38px;font-size:16px}
+#choices button[aria-pressed=true]{background:#e6eef9}
+.math{display:flex;justify-content:center;align-items:center;gap:8px;font:19px Georgia,serif;background:#f6f8fb;border-radius:12px;padding:14px 0;margin-bottom:10px}
+.mat{display:grid;grid-template-rows:repeat(2,1fr);grid-auto-flow:column;text-align:center;border-inline:1.5px solid #53677f;border-radius:5px;padding:0 4px}
+.mat span{min-width:25px;padding:2px}
+.mat .hi{color:#244f84;background:#deebfb}
+#circuit{display:block;width:100%;max-width:435px;margin:0 auto 14px;color:#354d6a}
+#equation{background:#f4f7fb;border-radius:10px;padding:10px 4px;margin-top:10px;text-align:center;color:#243f60;font:17px/1.6 Cambria,Georgia,serif}
+#power{padding:0;height:30px;accent-color:#486990}
+#motion button{background:#f1f5f9;padding:4px 8px}
+#motion small{display:block;font-size:12px}
+</style>
+<main>
+<header><strong><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#466fa6" stroke-width="2.5" stroke-linecap="round"><path d="M3 21V15M9 24V6M15 21V11M21 24V4M27 21V16"/></svg>QPE Lab</strong><button id="reset">↺　初期値に戻す</button></header>
+<h1>1回で、どれだけ回る？</h1>
+<p>固有状態 |ψ⟩ に U をかけると、複素数の係数が単位円上を回ります。1 回で何周進むかを θ（0 ≤ θ &lt; 1）として、補助ビットから読み取ります。</p>
+<article>
+<nav id="steps"><button>① 固有位相</button><button>② 制御 U</button><button>③ 逆QFT</button><button>④ 測定</button></nav>
+<div class="row"><h2 id="heading"></h2><select id="part" aria-label="表示する固有成分"></select></div>
+<svg id="circuit" viewBox="0 0 340 100" role="img" aria-label="補助ビットに H、制御 U、逆量子フーリエ変換、測定の順に作用"></svg><div id="reason"></div>
+<div id="choices" hidden>U の右下を変える <button>1</button><button>i</button><button>−1</button><button>−i</button></div>
+<div id="decoder" hidden>
+<p id="explain"></p>
+<div id="digits"></div>
+<small id="hint"></small>
+<button id="restore">測定値に戻す</button>
+</div>
+<svg id="scene" viewBox="0 0 340 265" role="img" aria-label="位相を示す針"></svg>
+<div id="motion" hidden>
+<div class="row"><button id="rewind">↺ 最初から</button><button id="pause">一時停止</button><button id="once">U を 1 回</button></div>
+<input id="power" type="range" min="0" aria-label="U の適用回数">
+<small id="sampleInfo"></small>
+</div>
+<div id="equation"></div>
+<p id="note" aria-live="polite"></p>
+<div id="tune">
+<div class="row"><button id="prev" aria-label="前の候補">−</button><b id="candidate"></b><button id="next" aria-label="次の候補">＋</button></div>
+<input type="range" id="pick" min="0" aria-label="角度の候補">
+<button id="nearest">一番そろう角度を探す</button>
+</div>
+<div id="outcome"><details id="future"><summary>この答えで、次の向きを予測する</summary><svg id="prediction" viewBox="0 0 340 265"></svg><b id="read"></b>
+<input type="range" min="1" max="12" value="1" id="repeat" aria-label="操作を繰り返す回数">
+<small>左右に動かして、先の向きを予測してみよう</small></details>
+</div>
+<button id="play"></button>
+<details><summary>量子コンピュータの中では？</summary>
+<p>針は量子状態の位相を表すイメージです。実際に針を観測することはできません。</p>
+<p>補助ビットを重ね合わせて、操作の回数が違う経路を作ります。制御 U で経路ごとに位相の差がつき、逆量子フーリエ変換（逆QFT）で各候補の針を足し合わせます。そろうほど、その候補を測定しやすくなります。</p>
+<p>たとえば分子のエネルギーを調べるとき、時間とともに位相が進む速さが手がかりになります。位相を数字として読み出せれば、エネルギーを推定できます。</p>
+</details>
+</article>
+<article>
+<div class="row"><h2>実験の設定</h2><small id="status"></small></div><form id="settings">
+<section><label>補助ビット数<select id="bits"></select></label><label>測定回数<input type="number" id="shots" min="1" max="100000" value="1024" required></label><button id="run">設定を反映</button></section>
+<details id="advanced"><summary>行列 U と初期状態を編集</summary>
+<div class="row"><b>ユニタリ行列 U</b><button type="button" id="example">qpe.py の行列</button></div>
+<div class="grid" id="fields"></div>
+<small>実数または複素数（例 0.6+0.8i）。上下の行はそれぞれ |0⟩、|1⟩ に対応します。</small>
+</details>
+<div id="error" role="alert"></div>
+</form>
+</article>
+<footer>端末内で計算　·　Enter で次へ　·　⌘ / Ctrl + K で設定</footer>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script><script src="motion.js"></script>
+</html>
+
+
+
+
+
+
