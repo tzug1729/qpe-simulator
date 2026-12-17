@@ -27,38 +27,40 @@ function reset(){
   $('bits').value=3;$('shots').value=1024
   $('advanced').open=false;runs=0;preset(['1','0','0','i','0','1'])
 }
-$('reset').onclick=reset
-$('example').onclick=()=>{if($('settings').reportValidity())preset(defaults)}
-$('settings').oninput=()=>$('status').textContent='変更前の結果'
+const panel=$('panel')
+const controls=[$('bits'),$('shots'),...inputs]
+let snapshot
+function openPanel(){
+  if(panel.open)return
+  snapshot=[...controls.map(el=>el.value),$('status').textContent]
+  panel.showModal()
+}
+function cancelPanel(){
+  controls.forEach((el,i)=>el.value=snapshot[i])
+  $('status').textContent=snapshot.at(-1)
+  $('error').textContent=''
+  panel.close()
+}
+$('gear').onclick=openPanel
+$('closePanel').onclick=cancelPanel
+panel.oncancel=e=>{e.preventDefault();cancelPanel()}
+$('reset').onclick=()=>{reset();panel.close()}
+$('example').onclick=()=>{
+  inputs.forEach((el,i)=>el.value=defaults[i])
+  $('status').textContent='未反映の変更があります'
+}
+$('settings').oninput=()=>$('status').textContent='未反映の変更があります'
 $('settings').onsubmit=e=>{
   e.preventDefault()
   measure()
-  if(!$('error').textContent) $('steps').closest('article').scrollIntoView({block:'start'})
+  if(!$('error').textContent)panel.close()
 }
 document.onkeydown=e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
-    e.preventDefault();$('advanced').open=true;inputs[0].select()
-  }else if(e.key==='Enter'&&!e.isComposing&&!e.target.closest('button,summary,input,select')){
+    e.preventDefault();openPanel()
+  }else if(!panel.open&&e.key==='Enter'&&!e.isComposing&&!e.target.closest('button,summary,input,select')){
     e.preventDefault();$('play').click()
   }
-}
-const tau=2*Math.PI
-// Remove the global phase to reduce U to an SU(2) rotation.
-function spectrum(values){
-  const [a,b,c,d,x,y]=values.map(parse)
-  const mul=([r,i],[s,j])=>[r*s-i*j,r*j+i*s]
-  const sum=([r,i],[s,j])=>[r+s,i+j]
-  const conj=([r,i])=>[r,-i]
-  const [r,i]=mul(a,d),[s,j]=mul(b,c)
-  const g=Math.atan2(i-j,r-s)/2
-  const rot=[Math.cos(g),-Math.sin(g)]
-  const [cos,z]=mul(rot,a)
-  const sin=Math.hypot(z,...b)
-  const angle=Math.atan2(sin,cos)
-  const expectation=sum(mul(conj(x),sum(mul(a,x),mul(b,y))),mul(conj(y),sum(mul(c,x),mul(d,y))))
-  const projection=sin<1e-12?1:Math.max(-1,Math.min(1,mul(rot,expectation)[1]/sin))
-  return [1,-1].map(sign=>({theta:((g+sign*angle)/tau+1)%1,weight:(1+sign*projection)/2}))
-    .filter(v=>v.weight>1e-12).sort((a,b)=>b.weight-a.weight)
 }
 const tabs=[...$('steps').children]
 let parts,frame=0,measured,position=0
@@ -132,7 +134,7 @@ function explain(j){
   if(j===3){
     const prob=data.prob[measured]
     reason.textContent=(a>=0?'U で毎回 '+symbols[a]+' 倍（'+a*90+'°）になるので、':'')+
-      (prob>1-1e-10?'この番号だけで全ての針がそろい、他の番号では打ち消し合います。':'この番号が出る理論確率は '+fmt(prob*100)+'% です。'+(parts.length>1?'測定には全成分が含まれます。':'目盛りの間の角度では、近くの番号にも確率が分かれます。'))
+      (prob>1-1e-10?'この番号だけで全ての項の位相が一致し、他の番号では打ち消し合います。':'この番号が出る理論確率は '+fmt(prob*100)+'% です。'+(parts.length>1?'測定には全成分が含まれます。':'目盛りの間の角度では、近くの番号にも確率が分かれます。'))
     return
   }
   const theta=current().theta
@@ -141,14 +143,14 @@ function explain(j){
     $('heading').textContent='U をかけると何が変わる？'
     reason.innerHTML='<div class="math">'+matrix(['1','0','0',s],2)+' × '+matrix(['0','1'],1)+' = '+matrix(['0',s],1)+'</div>'
 
-    reason.insertAdjacentHTML('beforeend','左が操作 U、右にかける縦の数字が初期状態 |1⟩ です。上が 0、下が 1 なので、U の左列を 0 倍、右列を 1 倍して足すと、<strong>青い右列だけ</strong>が残ります。')
+    reason.insertAdjacentHTML('beforeend','ユニタリ行列 U に初期状態ベクトル |1⟩ = (0, 1)ᵀ を右から掛けます。積は U の列ベクトルの線形結合 0 × 第1列 + 1 × 第2列なので、<strong>U の第2列</strong>に一致します。')
   }else if(j===0){
-    reason.textContent='初期状態を、U をかけても向きが位相の分だけ変わる成分（固有状態）に分けます。選んだ成分は 1 回で '+fmt(theta*360)+'° 進みます。'
+    reason.textContent='初期状態を、U の作用で位相因子だけが変わる成分（固有状態）に分けます。選んだ成分は 1 回で '+fmt(theta*360)+'° 進みます。'
   }else if(j===1){
     reason.textContent=(a>=0?'U をかけるたびに '+symbols[a]+' 倍です。':'この成分は毎回 '+fmt(theta*360)+'° 進みます。')+
-      (bits===3?'3 個の補助ビットが、それぞれ U を 4 回、2 回、1 回かけるスイッチです。たとえば 011 なら 2 + 1 = 3 回です。':bits+' 個の補助ビットで、操作回数を '+N+' 通りに分けます。')
+      (bits===3?'補助レジスタの上位ビットから順に U⁴、U²、U を制御します。例えば |011⟩ の成分には U²U = U³ が作用します。':bits+' 個の補助ビットで、操作回数を '+N+' 通りに分けます。')
   }else{
-    reason.textContent='制御 U の後、測定の直前に補助ビットへ逆QFTをかけます。候補 m に対し、k 番目の針を k × m/N 周戻し、平均したものが振幅 A(m) です。'+N+' 通りの角度を同時に試し、ここでは 1 候補ずつ表示します。'
+    reason.textContent='制御 U の後、測定の直前に補助ビットへ逆QFTをかけます。候補 m に対し、各項の位相から 2πkm/N を引き、得られた複素数の平均を振幅 A(m) とします。'+N+' 通りの角度を同時に試し、ここでは 1 候補ずつ表示します。'
   }
 }
 function showGate(){
@@ -167,7 +169,7 @@ function go(j){
   cancelAnimationFrame(frame)
   stage=j
   $('decoder').hidden=j!==3
-  $('scene').setAttribute('aria-label','位相を示す針')
+  $('scene').setAttribute('aria-label','単位円上の位相')
   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===j))
   $('tune').hidden=j!==2
   $('outcome').hidden=j!==3
@@ -184,7 +186,7 @@ function go(j){
     label(170,140,'U',22)+label(170,184,'1 回')+label(275,61,'操作のあと')+
     '<circle cx="275" cy="132" r="46" fill="#f7f9fc" stroke="#829ab9" stroke-dasharray="4 4"/>'+
     label(275,144,'?',34)+label(170,232,'何度進んだか分かれば、次の向きも分かる',13)
-    $('note').textContent='右向きからスタート。U をかけると針が反時計回りに進みます。直接は読めない角度を、回した回数の違いから探ります。'
+    $('note').textContent='固有状態に対する U の作用は、固有値を掛けることに等しくなります。制御 U により、固有値の偏角を補助レジスタの相対位相に変換します。'
   }else if(j===1){
 
     startMotion()
@@ -206,8 +208,8 @@ function clocks(turn,combine){
   }
   if(combine){
     const [angle,len]=resultant(data.N,turn)
-    svg+=dial(76,218,39,angle,len)+label(219,210,'全ての針を足して平均',13)+label(219,236,len>.99999?'ぴったり一致':len<.001?'打ち消し合う':'長さ '+fmt(len),17)
-  }else svg+=label(170,226,'隣り合う針の差が、1 回分の角度',15)
+    svg+=dial(76,218,39,angle,len)+label(219,210,'複素振幅 A(m)',13)+label(219,236,len>.99999?'同位相':len<.001?'打ち消し合う':'長さ '+fmt(len),17)
+  }else svg+=label(170,226,'隣接する項の位相差は 2πθ',15)
   $('scene').innerHTML=svg
 }
 function align(from){
@@ -227,9 +229,9 @@ function describeCandidate(k){
   $('candidate').textContent=word+' ↔ '+fmt(360*target)+'°'
   const len=resultant(N,theta-target)[1]
   $('note').textContent='1 回分の差は '+fmt(360*theta)+'° − '+fmt(360*target)+'° = '+fmt(360*(theta-target))+'°。'+
-    (len>1-1e-12?'何回分でも差はゼロ。全部が右向きになり、足すと最も強くなります。':
-     len<1e-10?'差が積み重なって針が円周に広がり、足すとゼロになります。':'差が積み重なり、針の一部が打ち消し合います。')+
-    '測定確率は平均の長さの二乗'+(parts.length>1?'を各成分の割合で重み付けした値':'')+'で、'+word+' は '+fmt(100*data.prob[k])+'% です。'
+    (len>1-1e-12?'全ての項が 1 となり、振幅 A(m) は最大値 1 を取ります。':
+     len<1e-10?'単位円上で各項が対称に分布し、総和はゼロになります。':'位相差によって部分的に弱め合います。')+
+    '測定確率は振幅の絶対値の二乗'+(parts.length>1?'を各成分の割合で重み付けした値':'')+'で、'+word+' は '+fmt(100*data.prob[k])+'% です。'
 }
 $('pick').oninput=()=>{
   cancelAnimationFrame(frame)
@@ -308,4 +310,7 @@ $('repeat').oninput=()=>predict(previous)
 tabs.forEach((b,j)=>b.onclick=()=>go(j))
 $('play').onclick=()=>{if(stage===3)sample();go((stage+1)%4)}
 $('part').onchange=()=>go(stage)
+
+
+
 

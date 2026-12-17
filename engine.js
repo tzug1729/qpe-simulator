@@ -54,3 +54,20 @@ function simulate(values,bits,shots){
   }
   return {prob,counts,N,bits,shots}
 }
+const tau=2*Math.PI
+function spectrum(values){
+  const [a,b,c,d,x,y]=values.map(parse)
+  const mul=([r,i],[s,j])=>[r*s-i*j,r*j+i*s]
+  const sum=([r,i],[s,j])=>[r+s,i+j]
+  const conj=([r,i])=>[r,-i]
+  const [r,i]=mul(a,d),[s,j]=mul(b,c)
+  const g=Math.atan2(i-j,r-s)/2
+  const rot=[Math.cos(g),-Math.sin(g)]
+  const [cos,z]=mul(rot,a)
+  const sin=Math.hypot(z,...b)
+  const angle=Math.atan2(sin,cos)
+  const expectation=sum(mul(conj(x),sum(mul(a,x),mul(b,y))),mul(conj(y),sum(mul(c,x),mul(d,y))))
+  const projection=sin<1e-12?1:Math.max(-1,Math.min(1,mul(rot,expectation)[1]/sin))
+  return [1,-1].map(sign=>({theta:((g+sign*angle)/tau+1)%1,weight:(1+sign*projection)/2}))
+    .filter(v=>v.weight>1e-12).sort((a,b)=>b.weight-a.weight)
+}

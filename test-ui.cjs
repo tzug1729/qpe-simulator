@@ -23,3 +23,42 @@ for(const s of [defaults,...phases.map(v=>['1','0','0',v,'0','1'])]){
  }
 }
 `,ctx)
+let now=0,id=0,pending=new Map()
+ctx.performance={now:()=>now}
+ctx.requestAnimationFrame=fn=>{pending.set(++id,fn);return id}
+ctx.cancelAnimationFrame=i=>pending.delete(i)
+function advance(ms){
+  now+=ms
+  const list=[...pending.values()]
+  pending.clear()
+  list.forEach(fn=>fn(now))
+}
+for(const reduced of [true,false]){
+  ctx.matchMedia=()=>({matches:reduced})
+  vm.runInContext('reset();go(1)',ctx)
+  const readPower=()=>vm.runInContext('power',ctx)
+  assert.equal(readPower(),0)
+  els.pause.onclick();advance(540);assert.equal(readPower(),.5)
+  els.pause.onclick();advance(540);assert.equal(readPower(),.5)
+  els.pause.onclick();advance(540);assert.equal(readPower(),1)
+  advance(7000);assert.equal(readPower(),7)
+  els.pause.onclick();advance(540);assert.equal(readPower(),.5)
+  els.rewind.onclick();advance(500);assert.equal(readPower(),0)
+  els.once.onclick();advance(1080);assert.equal(readPower(),1)
+}
+els.panel.showModal=()=>{els.panel.open=true}
+els.panel.close=()=>{els.panel.open=false}
+els.gear.onclick()
+assert(els.panel.open)
+els.bits.value=5
+els.closePanel.onclick()
+assert.equal(els.bits.value,3)
+els.gear.onclick()
+els.bits.value=4
+els.settings.onsubmit({preventDefault(){}})
+assert(!els.panel.open)
+assert.equal(vm.runInContext('data.bits',ctx),4)
+els.gear.onclick()
+els.reset.onclick()
+assert(!els.panel.open)
+assert.equal(vm.runInContext('data.bits',ctx),3)

@@ -30,7 +30,7 @@ function projection(t){
   const line=(x,y,a,b,c='#cbd6e4',d='')=>`<path d="M${x} ${y}L${a} ${b}" stroke="${c}" stroke-dasharray="${d||'none'}"/>`
   const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
   const blue='#365f9a',teal='#287a77'
-  let svg=label(83,16,'単位円')+label(245,16,'虚部 sin · 上下の影')+label(245,135,'実部 cos · 左右の影')+
+  let svg=label(83,16,'単位円')+label(245,16,'虚軸への射影 · sin')+label(245,135,'実軸への射影 · cos')+
     '<circle cx="83" cy="98" r="57" stroke="#d3dfeb" fill="#f7fafc"/>'+
     line(15,98,151,98)+line(83,30,83,166)+label(151,92,'Re',10)+label(68,35,'Im',10)+
     line(x,y,83,y,teal,'3 2')+line(x,y,x,98,blue,'3 2')+
@@ -61,7 +61,7 @@ function halt(){
 function sweep(end){
   halt()
   const start=power
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return projection(end)
+
   const time=performance.now()
   $('pause').textContent='一時停止'
   function tick(now){
@@ -76,13 +76,13 @@ function startMotion(){
   $('scene').setAttribute('aria-label','単位円上の複素数と実部・虚部の波形')
   $('power').max=Math.min(15,data.N-1)
   $('sampleInfo').textContent='横軸は操作回数 k（0〜'+$('power').max+'）。丸印が整数回の値です。曲線と途中の回転は説明用の補間です。'
-  $('note').textContent='H で全ての |k⟩ を同じ振幅で重ねます。制御 U の後、補助側の各 |k⟩ の係数はこの複素数の 1/√N 倍です。これが位相キックバックです。影は確率ではありません。'
+  $('note').textContent='アダマールゲート H で N 個の基底状態を等振幅で重ねます。制御 Uᵏ によって、補助レジスタの |k⟩ の係数が 1/√N から exp(2πikθ)/√N に変化します（位相キックバック）。実部・虚部は確率振幅の成分です。'
+  halt()
   projection(0)
-  sweep(+$('power').max)
 }
 $('power').oninput=()=>{halt();projection(+$('power').value)}
 $('pause').onclick=()=>{
-  if(frame){halt();projection(Math.round(power));return}
+  if(frame){halt();return}
   if(power>=+$('power').max)projection(0)
   sweep(+$('power').max)
 }
@@ -91,6 +91,7 @@ $('once').onclick=()=>{
   if(power>=+$('power').max)projection(0)
   sweep(Math.floor(power)+1)
 }
-$('rewind').onclick=()=>{projection(0);sweep(+$('power').max)}
+$('rewind').onclick=()=>{halt();projection(0)}
 reset()
+
 

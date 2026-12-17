@@ -85,12 +85,18 @@ form{margin-top:12px}
 #power{padding:0;height:30px;accent-color:#486990}
 #motion button{background:#f1f5f9;padding:4px 8px}
 #motion small{display:block;font-size:12px}
+#motion #pause{background:#263e5b;color:white;min-width:92px;min-height:44px}header{justify-content:flex-start;gap:6px;margin:0 2px 10px}
+main{padding-top:12px}
+#gear,#closePanel{display:grid;place-items:center;width:44px;height:44px;padding:0;font-size:24px}
+#gear svg{margin:0}
+dialog{width:min(460px,94vw);max-height:90dvh;border:1px solid #dfe6ed;border-radius:16px;padding:18px;color:inherit;overscroll-behavior:contain}
+dialog::backdrop{background:#17293d40}
+body:has(dialog[open]){overflow:hidden}
+#run,#reset{width:100%;margin-top:12px}
+#reset{border-top:1px solid #e7ecf2;border-radius:0}
 </style>
 <main>
-<header><strong><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#466fa6" stroke-width="2.5" stroke-linecap="round"><path d="M3 21V15M9 24V6M15 21V11M21 24V4M27 21V16"/></svg>QPE Lab</strong><button id="reset">↺　初期値に戻す</button></header>
-<h1>1回で、どれだけ回る？</h1>
-<p>固有状態 |ψ⟩ に U をかけると、複素数の係数が単位円上を回ります。1 回で何周進むかを θ（0 ≤ θ &lt; 1）として、補助ビットから読み取ります。</p>
-<article>
+<header><strong><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#466fa6" stroke-width="2.5" stroke-linecap="round"><path d="M3 21V15M9 24V6M15 21V11M21 24V4M27 21V16"/></svg>QPE Lab</strong><button id="gear" aria-label="設定" aria-haspopup="dialog" aria-controls="panel" title="設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.6 2.6 2 .85L19 4.1l2.9 2.9-1.35 2.4.85 2L24 12v4l-2.6.6-.85 2L21.9 21 19 23.9l-2.4-1.35-2 .85L14 26h-4l-.6-2.6-2-.85L5 23.9 2.1 21l1.35-2.4-.85-2L0 16v-4l2.6-.6.85-2L2.1 7 5 4.1l2.4 1.35 2-.85Z" transform="translate(2 .333) scale(.83333)"/><circle cx="12" cy="12" r="3.2"/></svg></button></header><article>
 <nav id="steps"><button>① 固有位相</button><button>② 制御 U</button><button>③ 逆QFT</button><button>④ 測定</button></nav>
 <div class="row"><h2 id="heading"></h2><select id="part" aria-label="表示する固有成分"></select></div>
 <svg id="circuit" viewBox="0 0 340 100" role="img" aria-label="補助ビットに H、制御 U、逆量子フーリエ変換、測定の順に作用"></svg><div id="reason"></div>
@@ -101,9 +107,9 @@ form{margin-top:12px}
 <small id="hint"></small>
 <button id="restore">測定値に戻す</button>
 </div>
-<svg id="scene" viewBox="0 0 340 265" role="img" aria-label="位相を示す針"></svg>
+<svg id="scene" viewBox="0 0 340 265" role="img" aria-label="単位円上の位相"></svg>
 <div id="motion" hidden>
-<div class="row"><button id="rewind">↺ 最初から</button><button id="pause">一時停止</button><button id="once">U を 1 回</button></div>
+<div class="row"><button id="rewind">↺ リセット</button><button id="pause">▶ 再生</button><button id="once">U を 1 回</button></div>
 <input id="power" type="range" min="0" aria-label="U の適用回数">
 <small id="sampleInfo"></small>
 </div>
@@ -120,27 +126,27 @@ form{margin-top:12px}
 </div>
 <button id="play"></button>
 <details><summary>量子コンピュータの中では？</summary>
-<p>針は量子状態の位相を表すイメージです。実際に針を観測することはできません。</p>
-<p>補助ビットを重ね合わせて、操作の回数が違う経路を作ります。制御 U で経路ごとに位相の差がつき、逆量子フーリエ変換（逆QFT）で各候補の針を足し合わせます。そろうほど、その候補を測定しやすくなります。</p>
+<p>状態ベクトル全体に掛かるグローバル位相は観測できません。一方、基底状態間の相対位相は干渉を通じて測定確率に反映されます。</p>
+<p>補助レジスタの基底状態 |k⟩ ごとに制御 Uᵏ を作用させます。逆量子フーリエ変換（逆QFT）で各項に位相因子を掛けて加算すると、位相のそろった候補ほど測定確率が高くなります。</p>
 <p>たとえば分子のエネルギーを調べるとき、時間とともに位相が進む速さが手がかりになります。位相を数字として読み出せれば、エネルギーを推定できます。</p>
 </details>
 </article>
-<article>
-<div class="row"><h2>実験の設定</h2><small id="status"></small></div><form id="settings">
-<section><label>補助ビット数<select id="bits"></select></label><label>測定回数<input type="number" id="shots" min="1" max="100000" value="1024" required></label><button id="run">設定を反映</button></section>
+<dialog id="panel" aria-labelledby="panelTitle"><div class="row"><h2 id="panelTitle">実験の設定</h2><button id="closePanel" aria-label="設定を閉じる">×</button></div><small id="status"></small><form id="settings">
+<section><label>補助ビット数<select id="bits"></select></label><label>測定回数<input type="number" id="shots" min="1" max="100000" value="1024" required></label></section>
 <details id="advanced"><summary>行列 U と初期状態を編集</summary>
 <div class="row"><b>ユニタリ行列 U</b><button type="button" id="example">qpe.py の行列</button></div>
 <div class="grid" id="fields"></div>
 <small>実数または複素数（例 0.6+0.8i）。上下の行はそれぞれ |0⟩、|1⟩ に対応します。</small>
 </details>
 <div id="error" role="alert"></div>
-</form>
-</article>
+<button id="run">設定を反映</button></form><button id="reset">↺　初期値に戻す</button></dialog>
 <footer>端末内で計算　·　Enter で次へ　·　⌘ / Ctrl + K で設定</footer>
 </main>
 <script src="engine.js"></script>
 <script src="app.js"></script><script src="motion.js"></script>
 </html>
+
+
 
 
 
